@@ -79,6 +79,25 @@
     let chartControllers = [];
 
     function itemId(it) { return `${it.category || it.tier}:${it.market}:${it.code}`; }
+    (function applyUrlSelection() {
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const code = (p.get("code") || "").trim().toUpperCase();
+        const cat = (p.get("cat") || "").trim().toUpperCase();
+        if (!code) return;
+        let found = null;
+        if (cat) {
+          found = ITEMS.find(it => String(it.code || "").toUpperCase() === code && String(it.category || "TREND_VCP").toUpperCase() === cat);
+        }
+        if (!found) {
+          found = ITEMS.find(it => String(it.code || "").toUpperCase() === code);
+        }
+        if (found) {
+          activeCat = "ALL";
+          activeKey = itemId(found);
+        }
+      } catch (e) {}
+    })();
     function filteredItems() {
       if (activeCat === "ALL") return ITEMS;
       return ITEMS.filter(it => (it.category || "TREND_VCP") === activeCat);
@@ -313,14 +332,20 @@
         activeKey = list.length ? itemId(list[0]) : null;
       }
       const tabs = document.getElementById("tabs"); tabs.innerHTML = "";
+      let activeTabBtn = null;
       list.forEach(it => {
         const [blbl, bcls] = badgeInfo(it);
         const b = document.createElement("button");
-        b.className = "tab" + (itemId(it) === activeKey ? " active" : "");
+        const isAct = itemId(it) === activeKey;
+        b.className = "tab" + (isAct ? " active" : "");
         b.innerHTML = `<span class="badge ${bcls}">${blbl}</span>${it.name} (${it.code})`;
         b.onclick = () => { activeKey = itemId(it); render(); };
         tabs.appendChild(b);
+        if (isAct) activeTabBtn = b;
       });
+      if (activeTabBtn && activeTabBtn.scrollIntoView) {
+        activeTabBtn.scrollIntoView({ block: "nearest", inline: "center" });
+      }
       const modes = document.getElementById("modes"); modes.innerHTML = "";
       [["all","일·주·월 동시 보기"],["daily","일봉 확대"],["weekly","주봉 확대"],["monthly","월봉 확대"]].forEach(([m, lbl]) => {
         const b = document.createElement("button");
